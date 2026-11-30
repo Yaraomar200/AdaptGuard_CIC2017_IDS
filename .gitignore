@@ -1,3 +1,9 @@
 venv/
 __pycache__/
 MachineLearningCVE/
+venv/
+MachineLearningCVE/
+CIC_pre_data/
+CIC_days_data/
+__pycache__/
+*.pyc

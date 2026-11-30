@@ -7,14 +7,15 @@ import torch.nn.functional as F
 from torch.utils.data import TensorDataset
 from sklearn.model_selection import train_test_split
 from utils import *
-
+import pandas as pd
+from sklearn.preprocessing import MinMaxScaler
 import argparse
 import warnings
 
 warnings.filterwarnings('ignore')
 
 parser = argparse.ArgumentParser(description='manual to this script')
-parser.add_argument("--dataset", type=str, default='unsw')
+parser.add_argument("--dataset", type=str, default='cic')
 parser.add_argument("--epochs", type=int, default=4)
 parser.add_argument("--epoch_1", type=int, default=1)
 parser.add_argument("--percent", type=float, default=0.8)
@@ -28,6 +29,7 @@ parser.add_argument("--new_sample_weight", type=float, default=100.0, help="Weig
 
 args = parser.parse_args()
 dataset = args.dataset
+print("dataset is:", dataset)
 epochs = args.epochs
 epoch_1 = args.epoch_1
 percent = args.percent
@@ -50,6 +52,8 @@ drift_threshold = 0.05
 
 if dataset == 'nsl':
     input_dim = 121
+elif dataset in ('cic', 'cicdays'):
+    input_dim = 78
 else:
     input_dim = 196
 
@@ -62,9 +66,25 @@ if dataset == 'nsl':
     KDDTest    =  load_data(KDDTest_dataset_path)
 
     splitter_nsl = SplitData(dataset='nsl')
+
 else:
-    UNSWTrain_dataset_path   = "UNSW_pre_data/UNSWTrain.csv"
-    UNSWTest_dataset_path    = "UNSW_pre_data/UNSWTest.csv"
+    if dataset == 'cic':
+        UNSWTrain_dataset_path   = "CIC_pre_data/CICTrain.csv"
+        UNSWTest_dataset_path    = "CIC_pre_data/CICTest.csv"
+    elif dataset == 'cicdays':
+        UNSWTrain_dataset_path   = "CIC_days_data/CICOldTrain.csv"
+        UNSWTest_dataset_path    = "CIC_days_data/CICNewTest.csv"
+    else:
+        UNSWTrain_dataset_path   = "UNSW_pre_data/UNSWTrain.csv"
+        UNSWTest_dataset_path    = "UNSW_pre_data/UNSWTest.csv"
+
+    UNSWTrain   =  load_data(UNSWTrain_dataset_path)
+    UNSWTest    =  load_data(UNSWTest_dataset_path)
+
+    if dataset == 'cicdays':
+        CICNewTrain = load_data("CIC_days_data/CICNewTrain.csv")
+
+    splitter_unsw = SplitData(dataset='unsw')
 
     UNSWTrain   =  load_data(UNSWTrain_dataset_path)
     UNSWTest    =  load_data(UNSWTest_dataset_path)
@@ -88,6 +108,15 @@ for i in range(seed_round):
         # Transform the data
         x_train, y_train = splitter_nsl.transform(KDDTrain, labels='labels2')
         x_test, y_test = splitter_nsl.transform(KDDTest, labels='labels2')
+    elif dataset == 'cicdays':
+        # one ruler made from the old days, used for all three files
+        scaler = MinMaxScaler().fit(UNSWTrain.drop(columns=['label']))
+        x_train = scaler.transform(UNSWTrain.drop(columns=['label']))
+        y_train = UNSWTrain['label']
+        x_new_train = scaler.transform(CICNewTrain.drop(columns=['label']))
+        y_new_train = CICNewTrain['label']
+        x_test = scaler.transform(UNSWTest.drop(columns=['label']))
+        y_test = UNSWTest['label']
     else:
         # Transform the data
         x_train, y_train = splitter_unsw.transform(UNSWTrain, labels='label')
@@ -96,15 +125,24 @@ for i in range(seed_round):
     # Convert to torch tensors
     x_train, y_train = torch.FloatTensor(x_train), torch.LongTensor(y_train)
     x_test, y_test = torch.FloatTensor(x_test), torch.LongTensor(y_test)
+    if dataset == 'cicdays':
+        x_new_train, y_new_train = torch.FloatTensor(x_new_train), torch.LongTensor(y_new_train)
     print('shape of x_train ', x_train.shape)
     print('shape of x_test is ', x_test.shape)
 
     torch.cuda.empty_cache()
 
-    online_x_train, online_x_test, online_y_train, online_y_test = train_test_split(x_train, y_train, test_size=percent)
-    memory = x_train.shape[0] * (1-percent)
-    print('size of memory is ', memory)
-    memory = math.floor(memory)
+    if dataset == 'cicdays':
+        # first learning = old days, stream = new days
+        online_x_train, online_y_train = x_train, y_train
+        online_x_test, online_y_test = x_new_train, y_new_train
+        memory = x_train.shape[0]
+        print('size of memory is ', memory)
+    else:
+        online_x_train, online_x_test, online_y_train, online_y_test = train_test_split(x_train, y_train, test_size=percent)
+        memory = x_train.shape[0] * (1-percent)
+        print('size of memory is ', memory)
+        memory = math.floor(memory) 
 
     train_ds = TensorDataset(online_x_train, online_y_train)
     train_loader = torch.utils.data.DataLoader(
@@ -118,8 +156,10 @@ for i in range(seed_round):
     else:
         model = AE_classifier(input_dim).to(device)
         teacher_model = AE_classifier(input_dim).to(device)
-
-    optimizer = torch.optim.SGD(model.parameters(), lr= 0.001)
+    if dataset in ('cic', 'cicdays'):
+     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    else:
+     optimizer = torch.optim.SGD(model.parameters(), lr=0.001)
 
     model.train()
     for epoch in range(epochs):
