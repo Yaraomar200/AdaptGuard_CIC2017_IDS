@@ -1,9 +1,10 @@
 import pandas as pd
 import numpy as np
-import glob
+import glob, os
 
-folder = r"C:\Users\yaram\SSF-Strategic-Selection-and-Forgetting\MachineLearningCVE"
-files = glob.glob(folder + r"\*.csv")
+BASE = os.path.dirname(os.path.abspath(__file__))
+folder = os.path.join(BASE, "MachineLearningCVE")
+files = glob.glob(os.path.join(folder, "*.csv"))
 print("files found:", len(files))
 
 rows = 0

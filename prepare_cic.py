@@ -3,11 +3,11 @@ import numpy as np
 import glob, os
 from sklearn.model_selection import train_test_split
 
-folder = r"C:\Users\yaram\SSF-Strategic-Selection-and-Forgetting\MachineLearningCVE"
-out = r"C:\Users\yaram\SSF-Strategic-Selection-and-Forgetting\CIC_pre_data"
+BASE = os.path.dirname(os.path.abspath(__file__))
+folder = os.path.join(BASE, "MachineLearningCVE")
+out = os.path.join(BASE, "CIC_pre_data")
 os.makedirs(out, exist_ok=True)
-files = glob.glob(folder + r"\*.csv")
-
+files = glob.glob(os.path.join(folder, "*.csv"))
 # Pass 1: count every label in all files
 counts = pd.Series(dtype="float64")
 for f in files:
@@ -43,10 +43,10 @@ df[feature_cols] = np.sign(df[feature_cols]) * np.log1p(np.abs(df[feature_cols])
 train, test, n_train, n_test = train_test_split(
     df, names, test_size=0.2, stratify=names, random_state=1)
 
-train.to_csv(out + r"\CICTrain.csv", index=False)
-test.to_csv(out + r"\CICTest.csv", index=False)
-n_train.to_csv(out + r"\CICTrain_names.csv", index=False)
-n_test.to_csv(out + r"\CICTest_names.csv", index=False)
+train.to_csv(os.path.join(out, "CICTrain.csv"), index=False)
+test.to_csv(os.path.join(out, "CICTest.csv"), index=False)
+n_train.to_csv(os.path.join(out, "CICTrain_names.csv"), index=False)
+n_test.to_csv(os.path.join(out, "CICTest_names.csv"), index=False)
 
 print("train:", train.shape)
 print("test:", test.shape)

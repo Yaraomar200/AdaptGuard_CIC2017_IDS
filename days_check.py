@@ -1,8 +1,9 @@
 import pandas as pd
 import glob, os
 
-folder = r"C:\Users\yaram\SSF-Strategic-Selection-and-Forgetting\MachineLearningCVE"
-for f in sorted(glob.glob(folder + r"\*.csv")):
+BASE = os.path.dirname(os.path.abspath(__file__))
+folder = os.path.join(BASE, "MachineLearningCVE")
+for f in sorted(glob.glob(os.path.join(folder, "*.csv"))):
     lab = pd.read_csv(f, usecols=lambda c: c.strip() == "Label")
     lab.columns = ["Label"]
     print(os.path.basename(f))

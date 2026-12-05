@@ -8,15 +8,15 @@ OLD_DAYS = ["Monday", "Tuesday", "Wednesday"]
 MAX_NORMAL = 15000
 MAX_ATTACK = 20000
 # ----------------------------------
-
-folder = r"C:\Users\yaram\SSF-Strategic-Selection-and-Forgetting\MachineLearningCVE"
-out = r"C:\Users\yaram\SSF-Strategic-Selection-and-Forgetting\CIC_days_data"
+BASE = os.path.dirname(os.path.abspath(__file__))
+folder = os.path.join(BASE, "MachineLearningCVE")
+out = os.path.join(BASE, "CIC_days_data")
 os.makedirs(out, exist_ok=True)
 
 old_parts = []
 new_parts = []
 
-for f in sorted(glob.glob(folder + r"\*.csv")):
+for f in sorted(glob.glob(os.path.join(folder, "*.csv"))):
     name = os.path.basename(f)
     d = pd.read_csv(f)
     d.columns = d.columns.str.strip()
