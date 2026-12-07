@@ -11,7 +11,7 @@ import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 import argparse
 import warnings
-
+from poison import flip_labels
 warnings.filterwarnings('ignore')
 
 parser = argparse.ArgumentParser(description='manual to this script')
@@ -25,7 +25,7 @@ parser.add_argument("--num_labeled_sample", type=int, default=200)
 parser.add_argument("--opt_new_lr", type=float, default=50.0)
 parser.add_argument("--opt_old_lr", type=float, default=1.0)
 parser.add_argument("--new_sample_weight", type=float, default=100.0, help="Weight for new samples in the loss calculation")
-
+parser.add_argument("--poison_rate", type=float, default=0.0)
 
 args = parser.parse_args()
 dataset = args.dataset
@@ -39,7 +39,7 @@ num_labeled_sample = args.num_labeled_sample
 opt_new_lr = args.opt_new_lr
 opt_old_lr = args.opt_old_lr
 new_sample_weight = args.new_sample_weight
-
+poison_rate = args.poison_rate
 seed = 5011
 seed_round = 5
 old_init = '0.5-1'
@@ -291,9 +291,10 @@ for i in range(seed_round):
             )
 
         labeled_indices.append(start_idx - sample_interval + labeled_indices_current.cpu().numpy())
-
+        
         # Re-training model
-        train_ds = TensorDataset(x_train_this_epoch, y_train_this_epoch, new_mask)
+        y_train_poisoned = flip_labels(y_train_this_epoch, poison_rate, current_seed + count)
+        train_ds = TensorDataset(x_train_this_epoch, y_train_poisoned, new_mask)
         train_loader = torch.utils.data.DataLoader(dataset=train_ds, batch_size=bs, shuffle=True)
         
         model = model.to(device)

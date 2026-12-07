@@ -503,6 +503,8 @@ def score_detail(y_test,y_test_pred,if_print=True):
     print('Recall ',recall_score(y_test, y_test_pred))
     # F1 score
     print('F1 score ',f1_score(y_test,y_test_pred))
+        # F1 macro score
+    print('Macro F1 ',f1_score(y_test,y_test_pred, average='macro'))
 
     return accuracy_score(y_test, y_test_pred), precision_score(y_test, y_test_pred), recall_score(y_test, y_test_pred), f1_score(y_test,y_test_pred)
 
